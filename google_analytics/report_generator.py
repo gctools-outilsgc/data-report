@@ -20,7 +20,7 @@ def get_monthly_report(PATH, MONTH, YEAR):
     
     gcga = ga.gcga_v2()
 
-    tools = ["gcCollab", "gcConnex", "gcPedia", "gcWiki"]
+    tools = ["gcCollab", "gcPedia", "gcWiki"]
 
     for tool in tools:
         print ("Beginning to generate google analytics "+ tool + " report" )
@@ -62,7 +62,7 @@ def get_quarterly_report(PATH, QUARTER, YEAR):
 
     print ("Beginning to generate GAstats reports")
     gcga = ga.gcga_v2()
-    tools = ["gcCollab", "gcConnex", "gcPedia", "gcWiki"]
+    tools = ["gcCollab", "gcPedia", "gcWiki"]
 
     for tool in tools:
         print ("Beginning to generate google analytics "+ tool + " report" )
