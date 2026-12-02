@@ -43,9 +43,15 @@ class wiki_db:
             ["total_users", self.get_total_users(end_unixtime)],
             ["total_articles", self.get_total_articles(end_unixtime)],
             ["total_edits", self.get_total_edits(end_unixtime)],
+            ["", ""],
+            ["active_users", self.get_active_users()],
         ]
 
 
+    def get_active_users(self):
+        self.cursor.execute("SELECT ss_active_users FROM site_stats")
+        return self.cursor.fetchall()[0]
+        
     def get_total_users(self, end_unixtime):
         self.cursor.execute(
             """
