@@ -50,7 +50,7 @@ class wiki_db:
 
     def get_active_users(self):
         self.cursor.execute("SELECT ss_active_users FROM site_stats")
-        return self.cursor.fetchall()[0]
+        return self.cursor.fetchone()[0]
         
     def get_total_users(self, end_unixtime):
         self.cursor.execute(
