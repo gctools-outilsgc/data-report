@@ -58,6 +58,8 @@ class collab_db:
 		    ["logged_in_users", self.get_logged_in_users(start_unixtime)],                      # users with their last login or last action after the start timestamp
 		    ["active_users", self.get_active_users(start_unixtime, end_unixtime)],              # users that eiher created content, liked something or voted on a poll
             ["active_users_gini", self.get_active_users_gini(start_unixtime, end_unixtime)],    # using a gini coefficient to see how equally or not the interactions / activity is distributed between users
+            ["active_groups", self.get_active_groups(start_unixtime, end_unixtime)],            # groups that had content created in them or had something liked or a poll voted on
+            ["active_groups_gini", self.get_active_groups_gini(start_unixtime, end_unixtime)],  # gini coefficient again, this time for the active gropus to see how evenly or not the activity is distributed between groups
 
             #Unused queries
             #["total_missions", self.get_total_missions(end_unixtime)],
@@ -490,6 +492,48 @@ class collab_db:
                 WHERE ea.name_id IN (54, 7900) AND ea.time_created > {start_unixtime} AND ea.time_created < {end_unixtime}
                 GROUP BY user_guid
             ) active
+            """
+        )
+        return self.calculate_gini([row[0] for row in self.cursor.fetchall()])
+
+    def get_active_groups(self, start_unixtime, end_unixtime):
+        self.cursor.execute(
+            f"""
+            SELECT COUNT(*) AS active_groups
+            FROM (
+                SELECT ee.container_guid AS user_guid
+                FROM elggentities ee
+                JOIN elgggroups_entity ge ON ge.guid = ee.container_guid
+                WHERE ee.subtype IN (2, 4, 6, 7, 8, 11, 12, 20, 37, 38, 39, 40, 41) AND ee.time_created > {start_unixtime} AND ee.time_created < {end_unixtime}
+                UNION
+                SELECT ee.container_guid AS user_guid
+                FROM elggannotations ea
+                JOIN elggentities ee ON ee.guid = ea.entity_guid
+                JOIN elgggroups_entity ge ON ge.guid = ee.container_guid
+                WHERE ea.name_id IN (54, 7900) AND ea.time_created > {start_unixtime} AND ea.time_created < {end_unixtime}
+            ) active_groups
+            """
+        )
+        return self.cursor.fetchone()[0]
+
+    def get_active_groups_gini(self, start_unixtime, end_unixtime):
+        self.cursor.execute(
+            f"""
+            SELECT group_interactions
+            FROM (
+                SELECT ee.container_guid AS group_guid, count(*) as group_interactions
+                FROM elggentities ee
+                JOIN elgggroups_entity ge ON ge.guid = ee.container_guid
+                WHERE ee.subtype IN (2, 4, 6, 7, 8, 11, 12, 20, 37, 38, 39, 40, 41) AND ee.time_created > {start_unixtime} AND ee.time_created < {end_unixtime}
+                GROUP BY group_guid
+                UNION
+                SELECT ee.container_guid AS group_guid, count(*) as group_interactions
+                FROM elggannotations ea
+                JOIN elggentities ee ON ee.guid = ea.entity_guid
+                JOIN elgggroups_entity ge ON ge.guid = ee.container_guid
+                WHERE ea.name_id IN (54, 7900) AND ea.time_created > {start_unixtime} AND ea.time_created < {end_unixtime}
+                GROUP BY group_guid
+            ) group_interactions
             """
         )
         return self.calculate_gini([row[0] for row in self.cursor.fetchall()])
