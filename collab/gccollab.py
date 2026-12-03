@@ -57,6 +57,7 @@ class collab_db:
             ["", ""],
 			["logged_in_users", self.get_logged_in_users(start_unixtime)],                      # users with their last login or last action after the start timestamp
 			["active_users", self.get_active_users(start_unixtime, end_unixtime)],              # users that eiher created content, liked something or voted on a poll
+            ["active_users_gini", self.get_active_users_gini(start_unixtime, end_unixtime)],    # using a gini coefficient to see how equally or not the interactions / activity is distributed between users
 
             #Unused queries
             #["total_missions", self.get_total_missions(end_unixtime)],
@@ -71,7 +72,20 @@ class collab_db:
             #["total_files", self.get_total_files(end_unixtime)],
             #["total_etherpad", self.get_total_etherpad(end_unixtime)]
         ]
-    
+
+	def calculate_gini(self, values):
+        if len(values) < 1: return -1
+
+        Sum = 0
+        sumOfDiffs = 0
+
+        for value1 in values:
+            Sum = Sum + value1
+            for value2 in values:
+                sumOfDiffs = sumOfDiffs + abs(value1 - value2)
+
+        return sumOfDiffs / (2 * len(values) * Sum)
+
     #All the functions for running the queries
 
     def get_delta_users(self, start_unixtime, end_unixtime):
@@ -458,3 +472,24 @@ class collab_db:
             """
         )
         return self.cursor.fetchone()[0]
+
+    def get_active_users_gini(self, start_unixtime, end_unixtime):
+        self.cursor.execute(
+            f"""
+            SELECT interactions
+            FROM (
+                SELECT ee.owner_guid AS user_guid, count(*) as interactions
+                FROM elggentities ee
+                JOIN elggusers_entity ue ON ue.guid = ee.owner_guid
+                WHERE ee.subtype IN (2, 4, 6, 7, 8, 11, 12, 20, 37, 38, 39, 40, 41, 52) AND ee.time_created > {start_unixtime} AND ee.time_created < {end_unixtime}
+                GROUP BY user_guid
+                UNION
+                SELECT ea.owner_guid AS user_guid, count(*) as interactions
+                FROM elggannotations ea
+                JOIN elggusers_entity ue ON ue.guid = ea.owner_guid
+                WHERE ea.name_id IN (54, 7900) AND ea.time_created > {start_unixtime} AND ea.time_created < {end_unixtime}
+                GROUP BY user_guid
+            ) active
+            """
+        )
+        return self.calculate_gini([row[0] for row in self.cursor.fetchall()])
