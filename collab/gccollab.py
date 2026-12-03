@@ -54,6 +54,9 @@ class collab_db:
             ["", ""],
             ["total_users", self.get_total_users(end_unixtime)],
             ["total_groups", self.get_total_groups(end_unixtime)],
+            ["", ""],
+			["logged_in_users", self.get_logged_in_users(start_unixtime)],                      # users with their last login or last action after the start timestamp
+			["active_users", self.get_active_users(start_unixtime, end_unixtime)],              # users that eiher created content, liked something or voted on a poll
 
             #Unused queries
             #["total_missions", self.get_total_missions(end_unixtime)],
@@ -425,3 +428,33 @@ class collab_db:
         files = pd.DataFrame(self.cursor.fetchall()) 
         files.columns = ["count"]
         return files["count"][0]
+
+    def get_logged_in_users(self, start_unixtime):
+        self.cursor.execute(
+            f"""
+            SELECT COUNT(*)
+            FROM elggusers_entity
+            WHERE last_login > {start_unixtime} OR last_action > {start_unixtime}
+            """,
+        )
+        return self.cursor.fetchone()[0]
+
+    def get_active_users(self, start_unixtime, end_unixtime):
+        self.cursor.execute(
+            f"""
+            SELECT COUNT(*)
+            FROM (
+                SELECT ee.owner_guid AS user_guid
+                FROM elggentities ee
+                JOIN elggusers_entity ue ON ue.guid = ee.owner_guid
+                WHERE ee.subtype IN (2, 4, 6, 7, 8, 11, 12, 20, 37, 38, 39, 40, 41, 52)
+                  AND ee.time_created > {start_unixtime} AND ee.time_created < {end_unixtime}
+                UNION
+                SELECT ea.owner_guid AS user_guid
+                FROM elggannotations ea
+                JOIN elggusers_entity ue ON ue.guid = ea.owner_guid
+                WHERE ea.name_id IN (54, 7900) AND ea.time_created > {start_unixtime} AND ea.time_created < {end_unixtime}
+            ) active
+            """
+        )
+        return self.cursor.fetchone()[0]
