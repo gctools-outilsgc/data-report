@@ -55,8 +55,8 @@ class collab_db:
             ["total_users", self.get_total_users(end_unixtime)],
             ["total_groups", self.get_total_groups(end_unixtime)],
             ["", ""],
-			["logged_in_users", self.get_logged_in_users(start_unixtime)],                      # users with their last login or last action after the start timestamp
-			["active_users", self.get_active_users(start_unixtime, end_unixtime)],              # users that eiher created content, liked something or voted on a poll
+		    ["logged_in_users", self.get_logged_in_users(start_unixtime)],                      # users with their last login or last action after the start timestamp
+		    ["active_users", self.get_active_users(start_unixtime, end_unixtime)],              # users that eiher created content, liked something or voted on a poll
             ["active_users_gini", self.get_active_users_gini(start_unixtime, end_unixtime)],    # using a gini coefficient to see how equally or not the interactions / activity is distributed between users
 
             #Unused queries
@@ -73,7 +73,7 @@ class collab_db:
             #["total_etherpad", self.get_total_etherpad(end_unixtime)]
         ]
 
-	def calculate_gini(self, values):
+    def calculate_gini(self, values):
         if len(values) < 1: return -1
 
         Sum = 0
