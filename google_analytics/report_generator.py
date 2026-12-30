@@ -48,12 +48,12 @@ def get_quarterly_report(PATH, QUARTER, YEAR):
 
     #Set up
     curr = utils.fiscal_to_actual(QUARTER, YEAR) # {"start_month": initial_month, "end_month": final_month, "year": year} 
-    curr["end_month"] = utils.monthly_decrement(curr["end_month"], curr["end_year"])["month"]
     curr["end_year"] = utils.monthly_decrement(curr["end_month"], curr["end_year"])["year"]
+    curr["end_month"] = utils.monthly_decrement(curr["end_month"], curr["end_year"])["month"]
 
     prev = utils.fiscal_to_actual(QUARTER, YEAR - 1) # {"start_month": initial_month, "end_month": final_month, "year": year} 
-    prev["end_month"] = utils.monthly_decrement(prev["end_month"], prev["end_year"])["month"]
     prev["end_year"] = utils.monthly_decrement(prev["end_month"], prev["end_year"])["year"]
+    prev["end_month"] = utils.monthly_decrement(prev["end_month"], prev["end_year"])["month"]
 
     PREV_START = str(prev["start_year"]) + "-" + utils.string_month(prev["start_month"]) + "-01"
     PREV_END = str(prev["end_year"]) + "-" + utils.string_month(prev["end_month"]) + "-" + str(calendar.monthrange(prev["end_year"], prev["end_month"])[1]) #gets last day of month
